@@ -6,10 +6,11 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 
-class MinimalSubscriber(Node):
+class ImageSubscriber(Node):
 
-    def __init__(self):
-        super().__init__('minimal_subscriber')
+    def __init__(self, api_url="http://localhost:5000"):
+        super().__init__('image_subscriber')
+        self.api_url = api_url
         self.subscription = self.create_subscription(
             String,
             'camera_topic',
@@ -19,6 +20,32 @@ class MinimalSubscriber(Node):
 
     def listener_callback(self, msg):
         self.get_logger().info('I heard: "%s"' % msg.data)
+        image_data = msg.data
+
+        # send image data to Flask API
+        payload = {
+            "image": f"data:image/jpeg;base64,{image_data}",
+            "content_type": "image/jpeg"
+        } 
+
+        print(f"\n2. Uploading image to: {self.api_url}/api/upload")
+        upload_response = requests.post(
+            f"{self.api_url}/api/upload",
+            json=payload,
+            headers={"Content-Type": "application/json"},
+            timeout=30
+        )
+        print(f"   Status: {upload_response.status_code}")
+        response_data = upload_response.json()
+        
+        if upload_response.status_code == 201:
+            print("   ✓ Upload successful!")
+            print(f"   URL: {response_data['data']['url']}")
+            print(f"   Filename: {response_data['data']['filename']}")
+            print(f"   Size: {response_data['data']['size']} bytes")
+        else:
+            print(f"   ✗ Upload failed: {response_data}")
+        
 
 
 class CameraLoader():
@@ -143,23 +170,16 @@ def main(args=None):
     Set RUN_TEST_MODE=1 environment variable to test the Flask API
     without starting the ROS2 node.
     """
-    # Check if we're in test mode
-    if os.getenv('RUN_TEST_MODE') == '1':
-        print("Running in test mode - testing Flask API only")
-        api_url = os.getenv('FLASK_API_URL', 'http://localhost:5000')
-        send_test_image(api_url)
-        return
-
     rclpy.init(args=args)
 
-    minimal_subscriber = MinimalSubscriber()
+    image_subscriber = ImageSubscriber()
 
-    rclpy.spin(minimal_subscriber)
+    rclpy.spin(image_subscriber)
 
     # Destroy the node explicitly
     # (optional - otherwise it will be done automatically
     # when the garbage collector destroys the node object)
-    minimal_subscriber.destroy_node()
+    image_subscriber.destroy_node()
     rclpy.shutdown()
 
 
