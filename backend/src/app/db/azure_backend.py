@@ -6,7 +6,7 @@ This module provides a storage backend implementation for Azure Blob Storage.
 
 from typing import Optional, Dict, Any
 
-from storage_backend import StorageBackend
+from .storage_backend import StorageBackend
 
 
 class AzureBlobBackend(StorageBackend):

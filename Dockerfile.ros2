@@ -1,0 +1,52 @@
+FROM osrf/ros:jazzy-desktop
+
+# Set environment variables
+ENV DEBIAN_FRONTEND=noninteractive
+ENV ROS_DISTRO=jazzy
+
+# Install Python dependencies
+RUN apt-get update && apt-get install -y \
+    python3-pip \
+    python3-requests \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create workspace
+WORKDIR /workspace
+
+# Copy the ROS2 workspace
+COPY ros2_ws /workspace/ros2_ws
+
+# Set working directory to ros2_ws
+WORKDIR /workspace/ros2_ws
+
+# Source ROS2 and build the package
+RUN /bin/bash -c "source /opt/ros/${ROS_DISTRO}/setup.bash && \
+    colcon build --packages-select rc_image_processor"
+
+ENV RUN_TEST_MODE=1
+
+# Create entrypoint script
+RUN echo '#!/bin/bash\n\
+set -e\n\
+\n\
+# Source ROS2 environment\n\
+source /opt/ros/${ROS_DISTRO}/setup.bash\n\
+\n\
+# Source workspace\n\
+source /workspace/ros2_ws/install/setup.bash\n\
+\n\
+# Check if in test mode\n\
+if [ "$RUN_TEST_MODE" = "1" ]; then\n\
+    echo "Running in test mode - testing Flask API"\n\
+    python3 /workspace/ros2_ws/src/rc_image_processor/rc_image_processor/rc_server.py\n\
+else\n\
+    echo "Starting ROS2 rc_server node"\n\
+    ros2 run rc_image_processor rc_server\n\
+fi\n\
+' > /entrypoint.sh && chmod +x /entrypoint.sh
+
+# Set environment variables for Flask API
+ENV FLASK_API_URL=http://localhost:5000
+ENV RUN_TEST_MODE=0
+
+ENTRYPOINT ["/entrypoint.sh"]

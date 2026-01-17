@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  # Flask API Backend
+  flask-api:
+    build: 
+      context: ./backend
+      dockerfile: Dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      - FLASK_HOST=0.0.0.0
+      - FLASK_PORT=5000
+      - FLASK_DEBUG=False
+      - STORAGE_PROVIDER=${STORAGE_PROVIDER:-azure}
+      - STORAGE_FOLDER_PREFIX=${STORAGE_FOLDER_PREFIX:-pothole-images}
+      # Azure
+      - AZURE_STORAGE_ACCOUNT=${AZURE_STORAGE_ACCOUNT}
+      - AZURE_STORAGE_KEY=${AZURE_STORAGE_KEY}
+      - AZURE_STORAGE_CONNECTION_STRING=${AZURE_STORAGE_CONNECTION_STRING}
+      - AZURE_CONTAINER_NAME=${AZURE_CONTAINER_NAME:-pothole-images}
+      # DigitalOcean
+      - DO_SPACE_NAME=${DO_SPACE_NAME}
+      - DO_REGION=${DO_REGION:-nyc3}
+      - DO_ACCESS_KEY=${DO_ACCESS_KEY}
+      - DO_SECRET_KEY=${DO_SECRET_KEY}
+    env_file:
+      - backend/.env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    networks:
+      - pothole-net
+
+  # ROS2 Image Processor
+  ros2-processor:
+    build:
+      context: .
+      dockerfile: Dockerfile.ros2
+    depends_on:
+      flask-api:
+        condition: service_healthy
+    environment:
+      - RUN_TEST_MODE=${RUN_TEST_MODE:-0}
+      - FLASK_API_URL=http://flask-api:5000
+    networks:
+      - pothole-net
+    restart: unless-stopped
+
+networks:
+  pothole-net:
+    driver: bridge

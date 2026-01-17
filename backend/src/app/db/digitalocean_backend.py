@@ -8,7 +8,7 @@ which is S3-compatible object storage.
 import io
 from typing import Optional, Dict, Any
 
-from storage_backend import StorageBackend
+from .storage_backend import StorageBackend
 
 
 class DigitalOceanS3Backend(StorageBackend):

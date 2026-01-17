@@ -24,7 +24,6 @@ setup(
     },
     entry_points={
         'console_scripts': [
-            'rc_camera = rc_image_processor.rc_camera:main',
             'rc_server = rc_image_processor.rc_server:main'
         ],
     },

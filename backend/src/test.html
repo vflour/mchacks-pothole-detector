@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pothole Detector API Test</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            padding: 30px;
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+        
+        button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+            margin-bottom: 10px;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #5568d3;
+        }
+        
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .file-input {
+            margin-bottom: 15px;
+        }
+        
+        input[type="file"] {
+            display: none;
+        }
+        
+        .file-label {
+            display: inline-block;
+            padding: 12px 24px;
+            background: #764ba2;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        
+        .file-label:hover {
+            background: #653a8a;
+        }
+        
+        .result {
+            margin-top: 15px;
+            padding: 15px;
+            background: white;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+        }
+        
+        .result pre {
+            margin: 10px 0 0 0;
+            padding: 10px;
+            background: #f1f3f5;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        
+        .status {
+            display: inline-block;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        .status.pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .preview {
+            max-width: 100%;
+            max-height: 300px;
+            margin-top: 10px;
+            border-radius: 4px;
+        }
+        
+        .api-url {
+            font-family: monospace;
+            background: #f1f3f5;
+            padding: 8px 12px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🚧 Pothole Detector API Test</h1>
+        <p class="subtitle">Test the Flask API endpoints directly from your browser</p>
+        
+        <div class="api-url">
+            API URL: <strong id="apiUrl">http://localhost:5000</strong>
+        </div>
+        
+        <!-- Health Check -->
+        <div class="section">
+            <h2>🏥 Health Check</h2>
+            <button onclick="testHealth()">Test Health Endpoint</button>
+            <div id="healthResult" class="result" style="display: none;"></div>
+        </div>
+        
+        <!-- API Info -->
+        <div class="section">
+            <h2>ℹ️ API Info</h2>
+            <button onclick="testApiInfo()">Get API Info</button>
+            <div id="apiInfoResult" class="result" style="display: none;"></div>
+        </div>
+        
+        <!-- Upload Image -->
+        <div class="section">
+            <h2>📤 Upload Image</h2>
+            <div class="file-input">
+                <input type="file" id="fileInput" accept="image/*" onchange="previewImage(event)">
+                <label for="fileInput" class="file-label">Choose Image File</label>
+                <span id="fileName"></span>
+            </div>
+            <img id="imagePreview" class="preview" style="display: none;">
+            <br>
+            <button onclick="uploadImage()" id="uploadBtn" disabled>Upload Image</button>
+            <button onclick="uploadSampleImage()">Upload Sample Image</button>
+            <div id="uploadResult" class="result" style="display: none;"></div>
+        </div>
+        
+        <!-- Get Image URL -->
+        <div class="section">
+            <h2>🔗 Get Image URL</h2>
+            <input type="text" id="getFilename" placeholder="Enter filename" style="padding: 10px; width: 100%; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px;">
+            <button onclick="getImageUrl()">Get URL</button>
+            <div id="getUrlResult" class="result" style="display: none;"></div>
+        </div>
+        
+        <!-- Delete Image -->
+        <div class="section">
+            <h2>🗑️ Delete Image</h2>
+            <input type="text" id="deleteFilename" placeholder="Enter filename" style="padding: 10px; width: 100%; margin-bottom: 10px; border: 1px solid #ddd; border-radius: 4px;">
+            <button onclick="deleteImage()">Delete Image</button>
+            <div id="deleteResult" class="result" style="display: none;"></div>
+        </div>
+    </div>
+    
+    <script>
+        const API_URL = 'http://localhost:5000';
+        
+        function showResult(elementId, status, message, data = null) {
+            const element = document.getElementById(elementId);
+            element.style.display = 'block';
+            
+            let statusClass = status === 'success' ? 'success' : (status === 'error' ? 'error' : 'pending');
+            let html = `<strong>${message}</strong> <span class="status ${statusClass}">${status.toUpperCase()}</span>`;
+            
+            if (data) {
+                html += `<pre>${JSON.stringify(data, null, 2)}</pre>`;
+            }
+            
+            element.innerHTML = html;
+        }
+        
+        async function testHealth() {
+            try {
+                showResult('healthResult', 'pending', 'Testing...');
+                const response = await fetch(`${API_URL}/health`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult('healthResult', 'success', 'Server is healthy!', data);
+                } else {
+                    showResult('healthResult', 'error', 'Health check failed', data);
+                }
+            } catch (error) {
+                showResult('healthResult', 'error', 'Connection error: ' + error.message);
+            }
+        }
+        
+        async function testApiInfo() {
+            try {
+                showResult('apiInfoResult', 'pending', 'Loading...');
+                const response = await fetch(`${API_URL}/`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult('apiInfoResult', 'success', 'API Info Retrieved', data);
+                } else {
+                    showResult('apiInfoResult', 'error', 'Failed to get API info', data);
+                }
+            } catch (error) {
+                showResult('apiInfoResult', 'error', 'Connection error: ' + error.message);
+            }
+        }
+        
+        function previewImage(event) {
+            const file = event.target.files[0];
+            if (file) {
+                document.getElementById('fileName').textContent = file.name;
+                document.getElementById('uploadBtn').disabled = false;
+                
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('imagePreview');
+                    preview.src = e.target.result;
+                    preview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+        
+        async function uploadImage() {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            
+            if (!file) {
+                alert('Please select an image first');
+                return;
+            }
+            
+            try {
+                showResult('uploadResult', 'pending', 'Uploading...');
+                
+                const reader = new FileReader();
+                reader.onload = async function(e) {
+                    const base64Data = e.target.result;
+                    
+                    const response = await fetch(`${API_URL}/api/upload`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            image: base64Data,
+                            content_type: file.type || 'image/jpeg'
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (response.ok) {
+                        showResult('uploadResult', 'success', 'Image uploaded successfully!', data);
+                        // Auto-fill the filename in get and delete fields
+                        document.getElementById('getFilename').value = data.data.filename;
+                        document.getElementById('deleteFilename').value = data.data.filename;
+                    } else {
+                        showResult('uploadResult', 'error', 'Upload failed', data);
+                    }
+                };
+                reader.readAsDataURL(file);
+            } catch (error) {
+                showResult('uploadResult', 'error', 'Upload error: ' + error.message);
+            }
+        }
+        
+        async function uploadSampleImage() {
+            // Tiny 1x1 red pixel JPEG
+            const sampleImage = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEAYABgAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAABAAEDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAUEAEAAAAAAAAAAAAAAAAAAAAA/8QAFQEBAQAAAAAAAAAAAAAAAAAAAAX/xAAUEQEAAAAAAAAAAAAAAAAAAAAA/9oADAMBAAIRAxEAPwCwAA8A/9k=';
+            
+            try {
+                showResult('uploadResult', 'pending', 'Uploading sample image...');
+                
+                const response = await fetch(`${API_URL}/api/upload`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        image: sampleImage,
+                        content_type: 'image/jpeg'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult('uploadResult', 'success', 'Sample image uploaded!', data);
+                    document.getElementById('getFilename').value = data.data.filename;
+                    document.getElementById('deleteFilename').value = data.data.filename;
+                } else {
+                    showResult('uploadResult', 'error', 'Upload failed', data);
+                }
+            } catch (error) {
+                showResult('uploadResult', 'error', 'Upload error: ' + error.message);
+            }
+        }
+        
+        async function getImageUrl() {
+            const filename = document.getElementById('getFilename').value;
+            
+            if (!filename) {
+                alert('Please enter a filename');
+                return;
+            }
+            
+            try {
+                showResult('getUrlResult', 'pending', 'Getting URL...');
+                
+                const response = await fetch(`${API_URL}/api/images/${encodeURIComponent(filename)}`);
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult('getUrlResult', 'success', 'Image URL retrieved!', data);
+                } else {
+                    showResult('getUrlResult', 'error', 'Failed to get URL', data);
+                }
+            } catch (error) {
+                showResult('getUrlResult', 'error', 'Error: ' + error.message);
+            }
+        }
+        
+        async function deleteImage() {
+            const filename = document.getElementById('deleteFilename').value;
+            
+            if (!filename) {
+                alert('Please enter a filename');
+                return;
+            }
+            
+            if (!confirm(`Are you sure you want to delete ${filename}?`)) {
+                return;
+            }
+            
+            try {
+                showResult('deleteResult', 'pending', 'Deleting...');
+                
+                const response = await fetch(`${API_URL}/api/images/${encodeURIComponent(filename)}`, {
+                    method: 'DELETE'
+                });
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showResult('deleteResult', 'success', 'Image deleted!', data);
+                    document.getElementById('deleteFilename').value = '';
+                } else {
+                    showResult('deleteResult', 'error', 'Delete failed', data);
+                }
+            } catch (error) {
+                showResult('deleteResult', 'error', 'Error: ' + error.message);
+            }
+        }
+        
+        // Test health on page load
+        window.onload = function() {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

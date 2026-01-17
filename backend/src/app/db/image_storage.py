@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import Optional, Dict, Any
 
-from storage_backend import StorageBackend
+from .storage_backend import StorageBackend
 
 
 class ImageStorageModule:
