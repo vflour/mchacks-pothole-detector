@@ -1,0 +1,3 @@
+pothole_map_listener:
+	ros__parameters:
+		map_topic: "/map"
